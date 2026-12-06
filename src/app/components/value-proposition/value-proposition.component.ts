@@ -1,5 +1,7 @@
-import { CommonModule } from '@angular/common';
-import { Component, ElementRef, ViewChild } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { AfterViewInit, Component, ElementRef, Inject, OnDestroy, PLATFORM_ID, ViewChild } from '@angular/core';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 interface Slide {
   title: string;
@@ -14,10 +16,12 @@ interface Slide {
   templateUrl: './value-proposition.component.html',
   styleUrl: './value-proposition.component.scss'
 })
-export class ValuePropositionComponent {
+export class ValuePropositionComponent implements AfterViewInit, OnDestroy{
 
   @ViewChild('carouselTrack') carouselTrack!: ElementRef<HTMLDivElement>;
   currentIndex = 0;
+
+  private ctx!: gsap.Context;
 
   slides: Slide[] = [
     {
@@ -51,6 +55,59 @@ export class ValuePropositionComponent {
       imgUrl: 'assets/admin/transferencias.png'
     }
   ];
+
+  constructor(
+    private el: ElementRef,
+    @Inject(PLATFORM_ID) private platformId: Object
+  ) {}
+
+  ngAfterViewInit(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+
+    gsap.registerPlugin(ScrollTrigger);
+
+    this.ctx = gsap.context(() => {
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: this.el.nativeElement,
+          start: 'top 78%', // Se dispara cuando la sección entra un 22% en pantalla
+          once: true
+        }
+      });
+
+      // 1. Anima los textos de cabecera (kicker, h2, subtítulo)
+      tl.from('span, h2, p.lead, .section-header > *', {
+        y: 25,
+        opacity: 0,
+        duration: 0.6,
+        stagger: 0.1,
+        ease: 'power3.out'
+      })
+      // 2. Anima las tarjetas del carrusel en cascada
+      .from('.custom-card-item', {
+        x: 50,
+        opacity: 0,
+        duration: 0.65,
+        stagger: 0.12,
+        ease: 'power3.out',
+        clearProps: 'transform' // Libera transform al terminar para no bloquear tu :hover en SCSS
+      }, '-=0.35')
+      // 3. Hace aparecer los botones ‹ y › suavemente
+      .from('.btn-nav', {
+        scale: 0.8,
+        opacity: 0,
+        duration: 0.4,
+        stagger: 0.08,
+        ease: 'back.out(1.7)',
+        clearProps: 'transform'
+      }, '-=0.3');
+
+    }, this.el.nativeElement);
+  }
+
+  ngOnDestroy(): void {
+    this.ctx?.revert();
+  }
 
  nextSlide(): void {
   if (this.carouselTrack) {

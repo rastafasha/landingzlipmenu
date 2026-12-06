@@ -1,5 +1,7 @@
-import { CommonModule } from '@angular/common';
-import { Component, signal } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { AfterViewInit, Component, ElementRef, Inject, OnDestroy, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 @Component({
   selector: 'app-product-details',
@@ -7,12 +9,12 @@ import { Component, signal } from '@angular/core';
   templateUrl: './product-details.component.html',
   styleUrl: './product-details.component.scss'
 })
-export class ProductDetailsComponent {
+export class ProductDetailsComponent implements OnInit, AfterViewInit, OnDestroy{
 
   // Guardamos el slide que está actualmente en pantalla (empieza en cero)
     currentSlide = 0;
     autoplayInterval: any; // Guardará la referencia del temporizador
-  
+    private ctx!: gsap.Context;
   
     // Las 6 capturas de pantalla de Klyntic Paciente
     public adminScreens = signal([
@@ -31,13 +33,86 @@ export class ProductDetailsComponent {
 //     this.currentSlide = index;
 //   }
 
+  constructor(
+    private el: ElementRef,
+    @Inject(PLATFORM_ID) private platformId: Object
+  ) {}
+
   ngOnInit(): void {
-    this.startAutoplay();
+    if (isPlatformBrowser(this.platformId)) {
+      this.startAutoplay();
+    }
+  }
+
+  ngAfterViewInit(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+
+    gsap.registerPlugin(ScrollTrigger);
+
+    this.ctx = gsap.context(() => {
+      // 1. Anima cada bloque/fila (Admin, Smartphone, Infraestructura) por separado al entrar
+      const blocks = gsap.utils.toArray<HTMLElement>('.row');
+
+      blocks.forEach((block) => {
+        const texts = block.querySelectorAll('span.tracking-wider, h2, p');
+        const visual = block.querySelector('#adminPanelCarousel, .landing-smartphone-frame, .sync-diagram');
+
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: block,
+            start: 'top 78%',
+            once: true
+          }
+        });
+
+        if (texts.length) {
+          tl.from(texts, {
+            y: 25,
+            opacity: 0,
+            duration: 0.6,
+            stagger: 0.1,
+            ease: 'power3.out'
+          });
+        }
+
+        if (visual) {
+          tl.from(visual, {
+            y: 35,
+            scale: 0.96,
+            opacity: 0,
+            duration: 0.75,
+            ease: 'power3.out',
+            clearProps: 'transform' // Preserva tus sombras y transiciones CSS
+          }, '-=0.35');
+        }
+      });
+
+      // 2. Efecto flotante (Parallax suave) en el marco del iPhone mientras haces scroll
+      const phoneFrame = this.el.nativeElement.querySelector('.landing-smartphone-frame');
+      if (phoneFrame) {
+        gsap.fromTo(phoneFrame, 
+          { y: 20 },
+          {
+            y: -25,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: phoneFrame,
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: 0.6 // Seguimiento suave sin tirones con tu scroll-behavior: smooth
+            }
+          }
+        );
+      }
+
+    }, this.el.nativeElement);
   }
 
   ngOnDestroy(): void {
-    this.stopAutoplay(); // Limpieza crucial en Angular al destruir el componente
+    this.stopAutoplay();
+    this.ctx?.revert();
   }
+
 
   // Inicia el movimiento automático cada 4.5 segundos
   startAutoplay(): void {

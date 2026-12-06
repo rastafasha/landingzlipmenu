@@ -47,12 +47,12 @@
                     <td class="text-muted">{{ tx.timestamp }}</td>
                     <td class="text-end">
                       <span [ngClass]="{
-                        'bg-success-subtle text-success border-success-subtle': tx.status === 'Aprobado',
-                        'bg-danger-subtle text-danger border-danger-subtle': tx.status === 'Rechazado',
-                        'bg-warning-subtle text-warning border-warning-subtle': tx.status === 'Pendiente'
-                      }" class="badge border font-monospace px-2 py-1">
-                        {{ tx.status | uppercase }}
-                      </span>
+                          'bg-success-subtle text-white border-success': tx.status === 'VERIFIED',
+                          'bg-danger-subtle text-white border-danger': tx.status === 'BLOCKED',
+                          'bg-warning-subtle text-dark border-warning': tx.status === 'PENDING'
+                        }" class="badge border font-monospace px-2 py-1">
+                          {{ tx.status | uppercase }}
+                        </span>
                     </td>
                   </tr>
                 }

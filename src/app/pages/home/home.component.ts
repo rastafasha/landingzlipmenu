@@ -1,10 +1,13 @@
-import { CommonModule, NgClass } from '@angular/common';
-import { Component, inject, OnInit } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { AfterViewInit, Component, inject, OnInit, PLATFORM_ID } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
 import { FeaturesComponent } from '../../components/features-component/features.component';
 import { ProductDetailsComponent } from '../../components/product-details/product-details.component';
 import { PricingComponent } from '../../components/pricing/pricing.component';
 import { FooterComponent } from '../../components/footer/footer.component';
-import { ActivatedRoute, } from '@angular/router';
 import { ValuePropositionComponent } from '../../components/value-proposition/value-proposition.component';
 import { DemoSelectorComponent } from '../../components/demo-selector/demo-selector.component';
 import { AdminDashboardComponent } from '../../components/admin-dashboard/admin-dashboard.component';
@@ -19,7 +22,7 @@ import { FormularioRegistroComponent } from '../../components/formulario-registr
 
 @Component({
   selector: 'app-home',
-  imports: [CommonModule, ScrollRevealDirective, FeaturesComponent,
+  imports: [CommonModule, FeaturesComponent,
     ProductDetailsComponent, PricingComponent, FooterComponent,
     ValuePropositionComponent, DemoSelectorComponent,
     AdminDashboardComponent, ProcessFlowComponent, HeroSectionComponent,
@@ -30,9 +33,11 @@ import { FormularioRegistroComponent } from '../../components/formulario-registr
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss'
 })
-export class HomeComponent implements OnInit {
+export class HomeComponent implements OnInit, AfterViewInit{
 
   private route = inject(ActivatedRoute);
+  private platformId = inject(PLATFORM_ID);
+
   fragmentoActivo: string = 'inicio';
   phone: string = '584241874370';
   message: string = '';
@@ -47,6 +52,14 @@ export class HomeComponent implements OnInit {
     const textoPlano = '¡Hola! Vi la página de Zlipmenu y quiero crear el menú digital interactivo para mi restaurante. ¿Cómo podemos iniciar la prueba gratis?';
 
     this.message = encodeURIComponent(textoPlano);
+  }
+
+  ngAfterViewInit(): void {
+    if (isPlatformBrowser(this.platformId)) {
+      gsap.registerPlugin(ScrollTrigger);
+      // Recalcula los puntos de disparo después de que todos los componentes hijos renderizaron
+      setTimeout(() => ScrollTrigger.refresh(), 250);
+    }
   }
 
   irASeccion(id: string): void {
